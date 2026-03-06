@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    #0d1117;
+      --bg-surface: #161b22;
+      --bg-inset:   #010409;
+      --border:     #30363d;
+      --text-primary:   #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted:     #6e7681;
+      --accent-blue:    #58a6ff;
+      --accent-green:   #3fb950;
+      --accent-red:     #f85149;
+      --accent-yellow:  #d29922;
+      --accent-purple:  #bc8cff;
+      --accent-orange:  #f78166;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .ds-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .ds-sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .ds-sidebar-logo {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 0 20px 20px;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.02em;
+    }
+
+    .ds-nav { margin-top: 16px; }
+
+    .ds-nav-section {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px 20px 4px;
+    }
+
+    .ds-nav a {
+      display: block;
+      padding: 6px 20px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: color 0.15s, background 0.15s;
+      border-radius: 0;
+    }
+
+    .ds-nav a:hover, .ds-nav a.active {
+      color: var(--text-primary);
+      background: rgba(88, 166, 255, 0.08);
+    }
+
+    /* Main content */
+    .ds-main {
+      flex: 1;
+      padding: 48px 56px;
+      max-width: 860px;
+    }
+
+    /* Sections */
+    .ds-section { margin-bottom: 64px; }
+
+    .ds-section-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .ds-subsection-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      margin-top: 24px;
+    }
+
+    /* Canvas (preview box) */
+    .ds-canvas {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .ds-canvas.column { flex-direction: column; }
+    .ds-canvas.center { align-items: center; justify-content: center; }
+
+    /* ── Color Palette ───────────────────────────────────── */
+    .color-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .swatch-color {
+      height: 52px;
+    }
+
+    .swatch-label {
+      background: var(--bg-surface);
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .swatch-label strong {
+      display: block;
+      color: var(--text-primary);
+      font-size: 0.78rem;
+    }
+
+    /* ── Typography ──────────────────────────────────────── */
+    .type-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .type-row:last-child { border-bottom: none; }
+
+    .type-meta {
+      width: 120px;
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 7px 16px;
+      transition: opacity 0.15s, background-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary   { background: var(--accent-green);  color: #fff; border: 1px solid rgba(240,246,252,.1); }
+    .btn-secondary { background: var(--bg-inset);       color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-danger    { background: var(--accent-red);     color: #fff; border: 1px solid rgba(240,246,252,.1); }
+    .btn-ghost     { background: transparent;            color: var(--accent-blue); border: 1px solid var(--border); }
+
+    .btn-sm { font-size: 0.78rem; padding: 4px 10px; }
+    .btn-lg { font-size: 1rem;    padding: 10px 22px; border-radius: var(--radius-lg); }
+
+    /* ── Badges ──────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .badge-green  { background: rgba(63,185,80,.15);  color: var(--accent-green); }
+    .badge-red    { background: rgba(248,81,73,.15);  color: var(--accent-red); }
+    .badge-yellow { background: rgba(210,153,34,.15); color: var(--accent-yellow); }
+    .badge-blue   { background: rgba(88,166,255,.15); color: var(--accent-blue); }
+    .badge-purple { background: rgba(188,140,255,.15);color: var(--accent-purple); }
+    .badge-gray   { background: rgba(110,118,129,.15);color: var(--text-secondary); }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Inputs ──────────────────────────────────────────── */
+    .input {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.875rem;
+      padding: 7px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+
+    .input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.12);
+    }
+
+    .input::placeholder { color: var(--text-muted); }
+    .input.error { border-color: var(--accent-red); }
+    .input.error:focus { box-shadow: 0 0 0 3px rgba(248,81,73,.12); }
+
+    .input-group { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+    .input-label { font-size: 0.82rem; font-weight: 500; color: var(--text-secondary); }
+    .input-hint  { font-size: 0.75rem; color: var(--text-muted); }
+    .input-error { font-size: 0.75rem; color: var(--accent-red); }
+
+    /* ── Cards ───────────────────────────────────────────── */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .card-body {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .card-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ── Alerts ──────────────────────────────────────────── */
+    .alert {
+      border-radius: var(--radius-md);
+      border: 1px solid;
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .alert-info    { background: rgba(88,166,255,.08);  border-color: rgba(88,166,255,.3);  color: #79c0ff; }
+    .alert-success { background: rgba(63,185,80,.08);   border-color: rgba(63,185,80,.3);   color: #56d364; }
+    .alert-warning { background: rgba(210,153,34,.08);  border-color: rgba(210,153,34,.3);  color: #d29922; }
+    .alert-danger  { background: rgba(248,81,73,.08);   border-color: rgba(248,81,73,.3);   color: #ff7b72; }
+
+    .alert-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .alert-text { color: var(--text-primary); }
+    .alert-text strong { color: inherit; }
+
+    /* ── Avatar ──────────────────────────────────────────── */
+    .avatar {
+      border-radius: 50%;
+      object-fit: cover;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .avatar-sm { width: 28px; height: 28px; font-size: 0.7rem; }
+    .avatar-md { width: 40px; height: 40px; font-size: 0.9rem; }
+    .avatar-lg { width: 56px; height: 56px; font-size: 1.1rem; }
+
+    /* ── Code ────────────────────────────────────────────── */
+    code {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.82rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1px 5px;
+      color: var(--accent-orange);
+    }
+
+    pre {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+
+    /* ── Toggle ──────────────────────────────────────────── */
+    .toggle {
+      position: relative;
+      width: 40px; height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-track::before {
+      content: "";
+      position: absolute;
+      width: 16px; height: 16px;
+      left: 3px; top: 3px;
+      background: var(--text-primary);
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .toggle-track { background: var(--accent-green); }
+    .toggle input:checked + .toggle-track::before { transform: translateX(18px); }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    /* ── Spacing tokens ──────────────────────────────────── */
+    .space-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .space-box {
+      background: rgba(88, 166, 255, 0.25);
+      border: 1px solid var(--accent-blue);
+      border-radius: 2px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .space-meta {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+<div class="ds-layout">
+
+  <!-- ── Sidebar ──────────────────────────────────────── -->
+  <nav class="ds-sidebar">
+    <div class="ds-sidebar-logo">Design System</div>
+    <div class="ds-nav">
+      <div class="ds-nav-section">Foundations</div>
+      <a href="#colors">Colors</a>
+      <a href="#typography">Typography</a>
+      <a href="#spacing">Spacing</a>
+      <div class="ds-nav-section">Components</div>
+      <a href="#buttons">Buttons</a>
+      <a href="#badges">Badges</a>
+      <a href="#inputs">Inputs</a>
+      <a href="#cards">Cards</a>
+      <a href="#alerts">Alerts</a>
+      <a href="#avatars">Avatars</a>
+      <a href="#toggles">Toggles</a>
+      <a href="#code">Code</a>
+    </div>
+  </nav>
+
+  <!-- ── Main ─────────────────────────────────────────── -->
+  <main class="ds-main">
+
+    <!-- Colors -->
+    <section class="ds-section" id="colors">
+      <h2 class="ds-section-title">Colors</h2>
+      <div class="ds-subsection-title">Accent Palette</div>
+      <div class="color-swatches">
+        <div class="swatch">
+          <div class="swatch-color" style="background:#58a6ff"></div>
+          <div class="swatch-label"><strong>Blue</strong>#58a6ff</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#3fb950"></div>
+          <div class="swatch-label"><strong>Green</strong>#3fb950</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#f85149"></div>
+          <div class="swatch-label"><strong>Red</strong>#f85149</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#d29922"></div>
+          <div class="swatch-label"><strong>Yellow</strong>#d29922</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#bc8cff"></div>
+          <div class="swatch-label"><strong>Purple</strong>#bc8cff</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#f78166"></div>
+          <div class="swatch-label"><strong>Orange</strong>#f78166</div>
+        </div>
+      </div>
+
+      <div class="ds-subsection-title">Background &amp; Surface</div>
+      <div class="color-swatches">
+        <div class="swatch">
+          <div class="swatch-color" style="background:#010409;border:1px solid #30363d;margin-bottom:-1px"></div>
+          <div class="swatch-label"><strong>Inset</strong>#010409</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#0d1117"></div>
+          <div class="swatch-label"><strong>Base</strong>#0d1117</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#161b22"></div>
+          <div class="swatch-label"><strong>Surface</strong>#161b22</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#30363d"></div>
+          <div class="swatch-label"><strong>Border</strong>#30363d</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#8b949e"></div>
+          <div class="swatch-label"><strong>Muted</strong>#8b949e</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background:#e6edf3"></div>
+          <div class="swatch-label"><strong>Primary</strong>#e6edf3</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Typography -->
+    <section class="ds-section" id="typography">
+      <h2 class="ds-section-title">Typography</h2>
+      <div class="ds-canvas column">
+        <div class="type-row">
+          <div class="type-meta">2rem / 700</div>
+          <span style="font-size:2rem;font-weight:700">Display Heading</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">1.5rem / 600</div>
+          <span style="font-size:1.5rem;font-weight:600">Page Title</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">1.25rem / 600</div>
+          <span style="font-size:1.25rem;font-weight:600">Section Title</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">1rem / 500</div>
+          <span style="font-size:1rem;font-weight:500">Subsection</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">0.875rem / 400</div>
+          <span style="font-size:0.875rem">Body text — the quick brown fox jumps over the lazy dog.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">0.78rem / 400</div>
+          <span style="font-size:0.78rem;color:var(--text-secondary)">Small / caption text for metadata and hints.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">mono / 0.82rem</div>
+          <code>const value = 42;</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spacing -->
+    <section class="ds-section" id="spacing">
+      <h2 class="ds-section-title">Spacing</h2>
+      <div class="ds-canvas column" style="gap:10px">
+        <div class="space-row"><div class="space-box" style="width:4px"></div> <span class="space-meta">4px</span><span>— xs, tight gap</span></div>
+        <div class="space-row"><div class="space-box" style="width:8px"></div> <span class="space-meta">8px</span><span>— sm, icon gap</span></div>
+        <div class="space-row"><div class="space-box" style="width:12px"></div><span class="space-meta">12px</span><span>— md, list gap</span></div>
+        <div class="space-row"><div class="space-box" style="width:16px"></div><span class="space-meta">16px</span><span>— lg, element gap</span></div>
+        <div class="space-row"><div class="space-box" style="width:24px"></div><span class="space-meta">24px</span><span>— xl, section padding</span></div>
+        <div class="space-row"><div class="space-box" style="width:32px"></div><span class="space-meta">32px</span><span>— 2xl, card padding</span></div>
+        <div class="space-row"><div class="space-box" style="width:48px"></div><span class="space-meta">48px</span><span>— 3xl, page padding</span></div>
+        <div class="space-row"><div class="space-box" style="width:64px"></div><span class="space-meta">64px</span><span>— 4xl, between sections</span></div>
+      </div>
+    </section>
+
+    <!-- Buttons -->
+    <section class="ds-section" id="buttons">
+      <h2 class="ds-section-title">Buttons</h2>
+      <div class="ds-subsection-title">Variants</div>
+      <div class="ds-canvas">
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-danger">Danger</button>
+        <button class="btn btn-ghost">Ghost</button>
+        <button class="btn btn-primary" disabled>Disabled</button>
+      </div>
+      <div class="ds-subsection-title">Sizes</div>
+      <div class="ds-canvas" style="align-items:center">
+        <button class="btn btn-secondary btn-sm">Small</button>
+        <button class="btn btn-secondary">Default</button>
+        <button class="btn btn-secondary btn-lg">Large</button>
+      </div>
+      <div class="ds-subsection-title">With Icon</div>
+      <div class="ds-canvas">
+        <button class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2z"/>
+          </svg>
+          New Item
+        </button>
+        <button class="btn btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.354 1.646a.5.5 0 0 1 0 .708L3.707 10l7.647 7.646a.5.5 0 0 1-.708.708l-8-8a.5.5 0 0 1 0-.708l8-8a.5.5 0 0 1 .708 0z"/>
+          </svg>
+          Back
+        </button>
+      </div>
+    </section>
+
+    <!-- Badges -->
+    <section class="ds-section" id="badges">
+      <h2 class="ds-section-title">Badges</h2>
+      <div class="ds-canvas">
+        <span class="badge badge-green"><span class="badge-dot"></span> Open</span>
+        <span class="badge badge-red"><span class="badge-dot"></span> Closed</span>
+        <span class="badge badge-yellow"><span class="badge-dot"></span> Warning</span>
+        <span class="badge badge-blue"><span class="badge-dot"></span> Info</span>
+        <span class="badge badge-purple">Feature</span>
+        <span class="badge badge-gray">Draft</span>
+      </div>
+    </section>
+
+    <!-- Inputs -->
+    <section class="ds-section" id="inputs">
+      <h2 class="ds-section-title">Inputs</h2>
+      <div class="ds-canvas column">
+        <div class="input-group">
+          <label class="input-label" for="i-default">Default</label>
+          <input class="input" id="i-default" type="text" placeholder="Enter a value…" />
+          <span class="input-hint">Helpful hint text goes here.</span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="i-filled">Filled</label>
+          <input class="input" id="i-filled" type="text" value="alice@example.com" />
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="i-error">Error state</label>
+          <input class="input error" id="i-error" type="text" value="bad-value" />
+          <span class="input-error">This field contains an invalid value.</span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="i-select">Select</label>
+          <select class="input" id="i-select" style="appearance:auto">
+            <option>Option A</option>
+            <option>Option B</option>
+            <option>Option C</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="i-textarea">Textarea</label>
+          <textarea class="input" id="i-textarea" rows="3" placeholder="Write something…" style="resize:vertical"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cards -->
+    <section class="ds-section" id="cards">
+      <h2 class="ds-section-title">Cards</h2>
+      <div class="ds-canvas column">
+        <div class="card" style="max-width:380px">
+          <div class="card-title">Basic Card</div>
+          <div class="card-body">A simple container for grouping related content with a border and subtle background.</div>
+        </div>
+        <div class="card" style="max-width:380px">
+          <div class="card-title">Card with Footer</div>
+          <div class="card-body">Cards can include an optional footer area for actions or metadata.</div>
+          <div class="card-footer">
+            <button class="btn btn-primary btn-sm">Confirm</button>
+            <button class="btn btn-secondary btn-sm">Cancel</button>
+          </div>
+        </div>
+        <div class="card" style="max-width:380px;border-color:rgba(88,166,255,.4)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <div class="card-title" style="margin:0">Highlighted Card</div>
+            <span class="badge badge-blue">New</span>
+          </div>
+          <div class="card-body">Cards can be accented with a colored border to draw attention.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alerts -->
+    <section class="ds-section" id="alerts">
+      <h2 class="ds-section-title">Alerts</h2>
+      <div class="ds-canvas column">
+        <div class="alert alert-info">
+          <span class="alert-icon">ℹ</span>
+          <div class="alert-text"><strong>Info:</strong> Your session will expire in 15 minutes.</div>
+        </div>
+        <div class="alert alert-success">
+          <span class="alert-icon">✓</span>
+          <div class="alert-text"><strong>Success:</strong> Changes have been saved successfully.</div>
+        </div>
+        <div class="alert alert-warning">
+          <span class="alert-icon">⚠</span>
+          <div class="alert-text"><strong>Warning:</strong> This action cannot be undone easily.</div>
+        </div>
+        <div class="alert alert-danger">
+          <span class="alert-icon">✕</span>
+          <div class="alert-text"><strong>Error:</strong> Failed to connect to the remote server.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avatars -->
+    <section class="ds-section" id="avatars">
+      <h2 class="ds-section-title">Avatars</h2>
+      <div class="ds-canvas" style="align-items:center;gap:20px">
+        <div class="avatar avatar-sm" style="background:#238636">A</div>
+        <div class="avatar avatar-md" style="background:#1f6feb">B</div>
+        <div class="avatar avatar-lg" style="background:#6e40c9">C</div>
+        <div style="display:flex;align-items:center;gap:-6px">
+          <div class="avatar avatar-md" style="background:#238636;margin-right:-10px;border:2px solid var(--bg-surface);z-index:3">A</div>
+          <div class="avatar avatar-md" style="background:#1f6feb;margin-right:-10px;border:2px solid var(--bg-surface);z-index:2">B</div>
+          <div class="avatar avatar-md" style="background:#6e40c9;border:2px solid var(--bg-surface);z-index:1">C</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toggles -->
+    <section class="ds-section" id="toggles">
+      <h2 class="ds-section-title">Toggles</h2>
+      <div class="ds-canvas column" style="gap:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <label class="toggle">
+            <input type="checkbox" />
+            <span class="toggle-track"></span>
+          </label>
+          <span style="font-size:0.875rem;color:var(--text-secondary)">Off</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <label class="toggle">
+            <input type="checkbox" checked />
+            <span class="toggle-track"></span>
+          </label>
+          <span style="font-size:0.875rem;color:var(--text-secondary)">On</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;opacity:.4">
+          <label class="toggle" style="pointer-events:none">
+            <input type="checkbox" checked />
+            <span class="toggle-track"></span>
+          </label>
+          <span style="font-size:0.875rem;color:var(--text-secondary)">Disabled</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code -->
+    <section class="ds-section" id="code">
+      <h2 class="ds-section-title">Code</h2>
+      <div class="ds-subsection-title">Inline</div>
+      <div class="ds-canvas">
+        <p style="font-size:0.875rem;color:var(--text-secondary)">
+          Use <code>const</code> or <code>let</code> to declare variables. Avoid <code>var</code>.
+        </p>
+      </div>
+      <div class="ds-subsection-title">Block</div>
+      <pre>// Fetch user data
+async function getUser(id) {
+  const res = await fetch(`/api/users/${id}`);
+  if (!res.ok) throw new Error("Not found");
+  return res.json();
+}</pre>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>
