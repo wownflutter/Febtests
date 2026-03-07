@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Dashboards</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d1117; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ── Design tokens ──────────────────────────────────────────────────────────
+    const t = {
+      bg0: "#010409", bg1: "#0d1117", bg2: "#161b22", bg3: "#1c2128",
+      border: "#30363d", border2: "#21262d",
+      text0: "#e6edf3", text1: "#c9d1d9", text2: "#8b949e", text3: "#6e7681",
+      blue: "#58a6ff", green: "#3fb950", red: "#f85149",
+      yellow: "#d29922", purple: "#bc8cff", orange: "#f78166",
+      blueBg: "rgba(88,166,255,.1)", greenBg: "rgba(63,185,80,.1)",
+      redBg: "rgba(248,81,73,.1)", yellowBg: "rgba(210,153,34,.1)",
+      purpleBg: "rgba(188,140,255,.1)",
+    };
+    const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const mono = "ui-monospace, SFMono-Regular, monospace";
+
+    // ── Shared primitives ──────────────────────────────────────────────────────
+    function Badge({ color = "gray", children }) {
+      const map = {
+        red:    [t.redBg,    t.red],
+        green:  [t.greenBg,  t.green],
+        yellow: [t.yellowBg, t.yellow],
+        blue:   [t.blueBg,   t.blue],
+        purple: [t.purpleBg, t.purple],
+        gray:   ["rgba(110,118,129,.15)", t.text2],
+      };
+      const [bg, fg] = map[color] || map.gray;
+      return (
+        <span style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:"0.7rem", fontWeight:600, padding:"2px 7px", borderRadius:20, background:bg, color:fg }}>
+          {children}
+        </span>
+      );
+    }
+
+    function StatCard({ label, value, sub, color = t.blue, icon }) {
+      return (
+        <div style={{ background:t.bg2, border:`1px solid ${t.border}`, borderRadius:8, padding:"18px 20px", flex:"1 1 160px", minWidth:0 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:10 }}>
+            <span style={{ fontSize:"0.75rem", color:t.text2, fontWeight:500 }}>{label}</span>
+            <span style={{ fontSize:"1rem", opacity:.6 }}>{icon}</span>
+          </div>
+          <div style={{ fontSize:"1.75rem", fontWeight:700, color, lineHeight:1, marginBottom:4 }}>{value}</div>
+          {sub && <div style={{ fontSize:"0.72rem", color:t.text3 }}>{sub}</div>}
+        </div>
+      );
+    }
+
+    function SectionHeader({ title, count, action }) {
+      return (
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+            <span style={{ fontSize:"0.82rem", fontWeight:600, color:t.text1 }}>{title}</span>
+            {count != null && <span style={{ fontSize:"0.72rem", color:t.text3, background:t.bg3, border:`1px solid ${t.border}`, borderRadius:10, padding:"1px 7px" }}>{count}</span>}
+          </div>
+          {action && <button style={{ fontSize:"0.72rem", color:t.blue, background:"none", border:"none", cursor:"pointer", fontFamily:font }}>{action}</button>}
+        </div>
+      );
+    }
+
+    function Divider() {
+      return <div style={{ height:1, background:t.border2, margin:"0 -20px" }} />;
+    }
+
+    function Tag({ children }) {
+      return <span style={{ fontSize:"0.68rem", color:t.text3, background:t.bg3, border:`1px solid ${t.border}`, borderRadius:4, padding:"1px 6px", fontFamily:mono }}>{children}</span>;
+    }
+
+    function SheetField({ label, children }) {
+      return (
+        <div style={{ marginBottom:16 }}>
+          <div style={{ fontSize:"0.7rem", fontWeight:600, color:t.text3, textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:4 }}>{label}</div>
+          <div style={{ fontSize:"0.875rem", color:t.text1, lineHeight:1.5 }}>{children}</div>
+        </div>
+      );
+    }
+
+    function Timeline({ items }) {
+      return (
+        <div style={{ display:"flex", flexDirection:"column", gap:0 }}>
+          {items.map((item, i) => (
+            <div key={i} style={{ display:"flex", gap:12, paddingBottom: i < items.length-1 ? 16 : 0 }}>
+              <div style={{ display:"flex", flexDirection:"column", alignItems:"center", width:20, flexShrink:0 }}>
+                <div style={{ width:8, height:8, borderRadius:"50%", background:item.color || t.border, marginTop:4, flexShrink:0 }} />
+                {i < items.length-1 && <div style={{ width:1, flex:1, background:t.border2, marginTop:4 }} />}
+              </div>
+              <div style={{ flex:1, paddingBottom: i < items.length-1 ? 0 : 0 }}>
+                <div style={{ fontSize:"0.8rem", color:t.text1, fontWeight:500 }}>{item.title}</div>
+                <div style={{ fontSize:"0.72rem", color:t.text3, marginTop:2 }}>{item.time}</div>
+                {item.detail && <div style={{ fontSize:"0.78rem", color:t.text2, marginTop:4, lineHeight:1.5 }}>{item.detail}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // Sheet overlay
+    function Sheet({ open, onClose, title, subtitle, badge, children }) {
+      useEffect(() => {
+        const handler = e => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", handler);
+        return () => window.removeEventListener("keydown", handler);
+      }, [onClose]);
+
+      return (
+        <>
+          {/* Backdrop */}
+          <div
+            onClick={onClose}
+            style={{
+              position:"fixed", inset:0, background:"rgba(1,4,9,.6)", backdropFilter:"blur(2px)",
+              opacity: open ? 1 : 0, pointerEvents: open ? "auto" : "none",
+              transition:"opacity 0.2s", zIndex:40,
+            }}
+          />
+          {/* Panel */}
+          <div style={{
+            position:"fixed", top:0, right:0, bottom:0, width:480, maxWidth:"95vw",
+            background:t.bg2, borderLeft:`1px solid ${t.border}`,
+            transform: open ? "translateX(0)" : "translateX(100%)",
+            transition:"transform 0.25s cubic-bezier(.4,0,.2,1)",
+            display:"flex", flexDirection:"column", zIndex:50, overflowY:"auto",
+          }}>
+            {/* Header */}
+            <div style={{ padding:"20px 24px 16px", borderBottom:`1px solid ${t.border}`, position:"sticky", top:0, background:t.bg2, zIndex:1 }}>
+              <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:12 }}>
+                <div style={{ minWidth:0 }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:4, flexWrap:"wrap" }}>
+                    <span style={{ fontSize:"0.95rem", fontWeight:600, color:t.text0 }}>{title}</span>
+                    {badge}
+                  </div>
+                  {subtitle && <div style={{ fontSize:"0.78rem", color:t.text3, fontFamily:mono }}>{subtitle}</div>}
+                </div>
+                <button onClick={onClose} style={{ flexShrink:0, background:"none", border:`1px solid ${t.border}`, borderRadius:6, color:t.text2, cursor:"pointer", padding:"4px 8px", fontSize:"0.75rem", fontFamily:font }}>
+                  ESC ✕
+                </button>
+              </div>
+            </div>
+            {/* Body */}
+            <div style={{ padding:"20px 24px", flex:1 }}>
+              {children}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    // Row component for lists
+    function Row({ onClick, children, active }) {
+      const [hov, setHov] = useState(false);
+      return (
+        <div
+          onClick={onClick}
+          onMouseEnter={() => setHov(true)}
+          onMouseLeave={() => setHov(false)}
+          style={{
+            display:"flex", alignItems:"center", gap:12, padding:"10px 16px",
+            cursor:"pointer", borderRadius:6,
+            background: active ? "rgba(88,166,255,.08)" : hov ? t.bg3 : "transparent",
+            transition:"background 0.1s",
+          }}
+        >
+          {children}
+        </div>
+      );
+    }
+
+    // ── MDR DATA ──────────────────────────────────────────────────────────────
+    const threats = [
+      { id:"THR-001", title:"Lateral Movement via PsExec", severity:"critical", status:"active", host:"WIN-PROD-04", user:"svc_backup", tactic:"Lateral Movement", technique:"T1021.002", first:"2h 14m ago", last:"4m ago",
+        timeline:[
+          { title:"Alert triggered — PsExec execution on WIN-PROD-04", time:"2h 14m ago", color:t.red, detail:"svc_backup spawned psexec.exe targeting 3 internal hosts." },
+          { title:"Analyst assigned", time:"1h 55m ago", color:t.blue },
+          { title:"Lateral movement confirmed to WIN-DB-01", time:"1h 30m ago", color:t.red, detail:"Credential reuse detected. Same session token observed on target." },
+          { title:"Containment initiated — host isolated", time:"22m ago", color:t.yellow },
+          { title:"Awaiting IR team response", time:"4m ago", color:t.text3 },
+        ]},
+      { id:"THR-002", title:"Suspicious PowerShell Download Cradle", severity:"high", status:"investigating", host:"LAPTOP-JD-88", user:"jdoe", tactic:"Execution", technique:"T1059.001", first:"41m ago", last:"18m ago",
+        timeline:[
+          { title:"PowerShell IEX detected", time:"41m ago", color:t.orange, detail:"Base64-encoded payload fetched from external IP 185.220.x.x." },
+          { title:"Process tree analysis started", time:"35m ago", color:t.blue },
+          { title:"No further execution observed", time:"18m ago", color:t.green },
+        ]},
+      { id:"THR-003", title:"Brute Force — RDP Exposed Service", severity:"high", status:"investigating", host:"VPN-GW-01", user:"multiple", tactic:"Initial Access", technique:"T1110.003", first:"3h ago", last:"1h ago",
+        timeline:[
+          { title:"High-frequency failed RDP logins", time:"3h ago", color:t.orange, detail:"400+ failed attempts from 91.108.x.x in 5 min window." },
+          { title:"IP blocked at perimeter", time:"2h 45m ago", color:t.green },
+          { title:"Rotated to new source IPs", time:"1h 30m ago", color:t.red },
+          { title:"Geo-block rule applied", time:"1h ago", color:t.green },
+        ]},
+      { id:"THR-004", title:"Anomalous Cloud API Call Volume", severity:"medium", status:"open", host:"AWS us-east-1", user:"ci-deploy-role", tactic:"Discovery", technique:"T1580", first:"6h ago", last:"5h ago",
+        timeline:[
+          { title:"Spike in DescribeInstances calls", time:"6h ago", color:t.yellow, detail:"10× baseline from ci-deploy-role in a 3-minute window." },
+          { title:"Reviewed — no exfiltration detected", time:"5h ago", color:t.green },
+        ]},
+      { id:"THR-005", title:"LSASS Memory Access", severity:"critical", status:"contained", host:"WIN-DC-01", user:"SYSTEM", tactic:"Credential Access", technique:"T1003.001", first:"1d ago", last:"23h ago",
+        timeline:[
+          { title:"Mimikatz-like LSASS handle detected", time:"1d ago", color:t.red, detail:"OpenProcess with PROCESS_VM_READ on lsass.exe." },
+          { title:"Host isolated immediately", time:"23h 58m ago", color:t.yellow },
+          { title:"Password reset — all domain accounts", time:"23h 20m ago", color:t.blue },
+          { title:"Contained — monitoring", time:"23h ago", color:t.green },
+        ]},
+      { id:"THR-006", title:"Scheduled Task Persistence", severity:"medium", status:"open", host:"SRV-FINANCE-02", user:"finance_admin", tactic:"Persistence", technique:"T1053.005", first:"12h ago", last:"11h ago",
+        timeline:[
+          { title:"New scheduled task registered", time:"12h ago", color:t.yellow, detail:"Task named 'WindowsDefenderUpdate' points to %TEMP%\\svc.exe." },
+          { title:"Analyst queued for review", time:"11h ago", color:t.text3 },
+        ]},
+    ];
+
+    const severityColor = s => ({ critical: t.red, high: t.orange, medium: t.yellow, low: t.blue, info: t.text2 })[s] || t.text2;
+    const severityBadge = s => ({ critical:"red", high:"yellow", medium:"yellow", low:"blue", info:"gray" })[s] || "gray";
+    const statusBadge = s => ({ active:"red", investigating:"yellow", open:"blue", contained:"green", closed:"gray" })[s] || "gray";
+
+    function MDRDashboard() {
+      const [selected, setSelected] = useState(null);
+      const active = threats.filter(t => t.status === "active" || t.status === "investigating");
+      const threat = threats.find(t => t.id === selected);
+
+      return (
+        <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+          {/* Stats */}
+          <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+            <StatCard label="Active Threats"    value="2"   sub="↑ 1 from yesterday"       color={t.red}    icon="🔴" />
+            <StatCard label="Investigating"     value="2"   sub="Avg age 51m"               color={t.orange} icon="🔍" />
+            <StatCard label="Contained / 7d"   value="8"   sub="3 escalated to IR"          color={t.green}  icon="🛡" />
+            <StatCard label="MTTR"             value="34m" sub="↓ 6m vs last week"          color={t.blue}   icon="⏱" />
+            <StatCard label="SIEM Coverage"    value="94%" sub="6 sources ingesting"        color={t.purple} icon="📡" />
+          </div>
+
+          {/* Active alerts */}
+          <div style={{ background:t.bg2, border:`1px solid ${t.border}`, borderRadius:8 }}>
+            <div style={{ padding:"14px 16px 10px" }}>
+              <SectionHeader title="Alert Queue" count={threats.length} action="View all in SIEM →" />
+            </div>
+            <Divider />
+            <div>
+              {threats.map((th, i) => (
+                <React.Fragment key={th.id}>
+                  <Row onClick={() => setSelected(th.id)} active={selected === th.id}>
+                    {/* Severity bar */}
+                    <div style={{ width:3, height:32, borderRadius:2, background:severityColor(th.severity), flexShrink:0 }} />
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:2 }}>
+                        <span style={{ fontSize:"0.82rem", fontWeight:600, color:t.text0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{th.title}</span>
+                      </div>
+                      <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                        <Tag>{th.technique}</Tag>
+                        <span style={{ fontSize:"0.72rem", color:t.text3 }}>{th.host}</span>
+                        <span style={{ fontSize:"0.72rem", color:t.text3 }}>·</span>
+                        <span style={{ fontSize:"0.72rem", color:t.text3 }}>{th.user}</span>
+                      </div>
+                    </div>
+                    <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:4, flexShrink:0 }}>
+                      <Badge color={statusBadge(th.status)}>{th.status}</Badge>
+                      <span style={{ fontSize:"0.68rem", color:t.text3 }}>{th.last}</span>
+                    </div>
+                  </Row>
+                  {i < threats.length - 1 && <div style={{ height:1, background:t.border2, margin:"0 16px" }} />}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {/* Sheet */}
+          <Sheet
+            open={!!threat}
+            onClose={() => setSelected(null)}
+            title={threat?.title}
+            subtitle={threat?.id}
+            badge={threat && <><Badge color={severityBadge(threat.severity)}>{threat.severity}</Badge><Badge color={statusBadge(threat.status)}>{threat.status}</Badge></>}
+          >
+            {threat && <>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
+                <div style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                  <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>Host</div>
+                  <div style={{ fontSize:"0.82rem", color:t.text1, fontFamily:mono }}>{threat.host}</div>
+                </div>
+                <div style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                  <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>User</div>
+                  <div style={{ fontSize:"0.82rem", color:t.text1, fontFamily:mono }}>{threat.user}</div>
+                </div>
+                <div style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                  <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>Tactic</div>
+                  <div style={{ fontSize:"0.82rem", color:t.text1 }}>{threat.tactic}</div>
+                </div>
+                <div style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                  <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>Technique</div>
+                  <div style={{ fontSize:"0.82rem", color:t.blue, fontFamily:mono }}>{threat.technique}</div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom:20 }}>
+                <div style={{ fontSize:"0.75rem", fontWeight:600, color:t.text2, marginBottom:10 }}>Timeline</div>
+                <Timeline items={threat.timeline} />
+              </div>
+
+              <div style={{ display:"flex", gap:8, paddingTop:16, borderTop:`1px solid ${t.border}` }}>
+                <button style={{ flex:1, padding:"8px 12px", background:"#f85149", border:"none", borderRadius:6, color:"#fff", fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:font }}>
+                  Escalate to IR
+                </button>
+                <button style={{ flex:1, padding:"8px 12px", background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, color:t.text1, fontSize:"0.8rem", fontWeight:500, cursor:"pointer", fontFamily:font }}>
+                  Contain Host
+                </button>
+                <button style={{ padding:"8px 12px", background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, color:t.text2, fontSize:"0.8rem", cursor:"pointer", fontFamily:font }}>
+                  Close
+                </button>
+              </div>
+            </>}
+          </Sheet>
+        </div>
+      );
+    }
+
+    // ── IAM DATA ──────────────────────────────────────────────────────────────
+    const identities = [
+      { id:"USR-0042", name:"Jordan Reyes", email:"jreyes@corp.example", role:"DevOps Engineer", dept:"Engineering", mfa:true, privileged:true, risk:"high", lastLogin:"2h ago", dormant:false, groups:["eng-devops","aws-admins","k8s-cluster-admin"], findings:["Admin role assigned outside HR cycle","MFA method: SMS (weak)","Access to 3 prod environments"] },
+      { id:"USR-0117", name:"ci-deploy-prod", email:"—", role:"Service Account", dept:"Platform", mfa:false, privileged:true, risk:"critical", lastLogin:"4m ago", dormant:false, groups:["aws-poweruser","gcp-deploy"], findings:["No MFA (service account)","Key last rotated 187d ago","Used from 4 distinct IPs in 7d"] },
+      { id:"USR-0058", name:"Maria Chen", email:"mchen@corp.example", role:"Finance Analyst", dept:"Finance", mfa:true, privileged:false, risk:"low", lastLogin:"Yesterday", dormant:false, groups:["finance-read","sharepoint-finance"], findings:[] },
+      { id:"USR-0201", name:"Alex Thompson", email:"athompson@corp.example", role:"Security Analyst", dept:"SecOps", mfa:true, privileged:true, risk:"medium", lastLogin:"3h ago", dormant:false, groups:["soc-tier2","siem-admin","edr-admin"], findings:["Shared account credentials detected in secret scan"] },
+      { id:"USR-0089", name:"svc_backup", email:"—", role:"Service Account", dept:"IT Ops", mfa:false, privileged:true, risk:"critical", lastLogin:"2h ago", dormant:false, groups:["domain-admins","backup-operators"], findings:["Domain admin rights — not reviewed in 1y","Linked to active threat THR-001","Password never expires"] },
+      { id:"USR-0310", name:"Robert Kim", email:"rkim@corp.example", role:"Sales Manager", dept:"Sales", mfa:false, privileged:false, risk:"medium", lastLogin:"32d ago", dormant:true, groups:["salesforce-full","crm-read"], findings:["MFA not enrolled","Dormant 32d — consider deprovisioning"] },
+      { id:"USR-0144", name:"temp_contractor_01", email:"contractor@ext.example", role:"Contractor", dept:"External", mfa:false, privileged:false, risk:"high", lastLogin:"Never", dormant:true, groups:["guest-network","vpn-contractors"], findings:["Account never used — provisioned 60d ago","No offboarding date set"] },
+    ];
+
+    const riskColor = r => ({ critical:t.red, high:t.orange, medium:t.yellow, low:t.green, info:t.text2 })[r] || t.text2;
+    const riskBadge = r => ({ critical:"red", high:"yellow", medium:"yellow", low:"green" })[r] || "gray";
+
+    function IAMDashboard() {
+      const [selected, setSelected] = useState(null);
+      const identity = identities.find(i => i.id === selected);
+      const privileged = identities.filter(i => i.privileged).length;
+      const noMfa = identities.filter(i => !i.mfa).length;
+      const dormant = identities.filter(i => i.dormant).length;
+      const critical = identities.filter(i => i.risk === "critical").length;
+
+      return (
+        <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+          <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+            <StatCard label="Total Identities"  value={identities.length} sub="6 human · 2 service"   color={t.blue}   icon="👤" />
+            <StatCard label="Privileged"         value={privileged}        sub="Need quarterly review"  color={t.purple} icon="🔑" />
+            <StatCard label="MFA Not Enrolled"  value={noMfa}             sub="↑ 2 from last audit"    color={t.red}    icon="📵" />
+            <StatCard label="Dormant (30d+)"    value={dormant}           sub="Review for deprovisioning" color={t.yellow} icon="💤" />
+            <StatCard label="Critical Risk"     value={critical}          sub="Immediate action needed" color={t.red}    icon="⚠️" />
+          </div>
+
+          <div style={{ background:t.bg2, border:`1px solid ${t.border}`, borderRadius:8 }}>
+            <div style={{ padding:"14px 16px 10px" }}>
+              <SectionHeader title="Identity Inventory" count={identities.length} action="Export CSV →" />
+            </div>
+            <Divider />
+            {identities.map((id, i) => (
+              <React.Fragment key={id.id}>
+                <Row onClick={() => setSelected(id.id)} active={selected === id.id}>
+                  {/* Avatar */}
+                  <div style={{ width:32, height:32, borderRadius:"50%", background: id.privileged ? "rgba(188,140,255,.2)" : t.bg3, border:`1px solid ${id.privileged ? t.purple : t.border}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"0.78rem", fontWeight:700, color: id.privileged ? t.purple : t.text2, flexShrink:0 }}>
+                    {id.name.slice(0,1).toUpperCase()}
+                  </div>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
+                      <span style={{ fontSize:"0.82rem", fontWeight:600, color:t.text0 }}>{id.name}</span>
+                      {id.privileged && <Badge color="purple">privileged</Badge>}
+                      {id.dormant && <Badge color="yellow">dormant</Badge>}
+                    </div>
+                    <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+                      <span style={{ fontSize:"0.72rem", color:t.text3 }}>{id.role}</span>
+                      <span style={{ fontSize:"0.72rem", color:t.text3 }}>·</span>
+                      <span style={{ fontSize:"0.72rem", color:t.text3 }}>{id.dept}</span>
+                      {!id.mfa && <><span style={{ fontSize:"0.72rem", color:t.text3 }}>·</span><span style={{ fontSize:"0.72rem", color:t.red }}>No MFA</span></>}
+                    </div>
+                  </div>
+                  <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:4, flexShrink:0 }}>
+                    <Badge color={riskBadge(id.risk)}>{id.risk} risk</Badge>
+                    <span style={{ fontSize:"0.68rem", color:t.text3 }}>{id.lastLogin}</span>
+                  </div>
+                </Row>
+                {i < identities.length - 1 && <div style={{ height:1, background:t.border2, margin:"0 16px" }} />}
+              </React.Fragment>
+            ))}
+          </div>
+
+          <Sheet
+            open={!!identity}
+            onClose={() => setSelected(null)}
+            title={identity?.name}
+            subtitle={identity?.id}
+            badge={identity && <Badge color={riskBadge(identity.risk)}>{identity.risk} risk</Badge>}
+          >
+            {identity && <>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
+                {[
+                  ["Role", identity.role],
+                  ["Dept", identity.dept],
+                  ["Last Login", identity.lastLogin],
+                  ["MFA", identity.mfa ? "✓ Enrolled" : "✕ Not enrolled"],
+                ].map(([label, val]) => (
+                  <div key={label} style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                    <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>{label}</div>
+                    <div style={{ fontSize:"0.82rem", color: label==="MFA" ? (identity.mfa ? t.green : t.red) : t.text1 }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              <SheetField label="Groups / Roles">
+                <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+                  {identity.groups.map(g => <Tag key={g}>{g}</Tag>)}
+                </div>
+              </SheetField>
+
+              {identity.findings.length > 0 && (
+                <div style={{ marginBottom:20 }}>
+                  <div style={{ fontSize:"0.75rem", fontWeight:600, color:t.text2, marginBottom:8 }}>Findings</div>
+                  <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+                    {identity.findings.map((f, i) => (
+                      <div key={i} style={{ display:"flex", gap:8, alignItems:"flex-start", fontSize:"0.8rem", color:t.text1, background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"8px 10px" }}>
+                        <span style={{ color:t.yellow, flexShrink:0 }}>⚠</span>
+                        {f}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display:"flex", gap:8, paddingTop:16, borderTop:`1px solid ${t.border}` }}>
+                <button style={{ flex:1, padding:"8px 12px", background:t.redBg, border:`1px solid rgba(248,81,73,.3)`, borderRadius:6, color:t.red, fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:font }}>
+                  Suspend Account
+                </button>
+                <button style={{ flex:1, padding:"8px 12px", background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, color:t.text1, fontSize:"0.8rem", fontWeight:500, cursor:"pointer", fontFamily:font }}>
+                  Rotate Credentials
+                </button>
+              </div>
+            </>}
+          </Sheet>
+        </div>
+      );
+    }
+
+    // ── EXPOSURE DATA ─────────────────────────────────────────────────────────
+    const findings = [
+      { id:"EXP-0041", title:"Apache Log4j RCE (Log4Shell)", cve:"CVE-2021-44228", cvss:10.0, severity:"critical", asset:"api-gateway-prod", assetType:"Container", status:"open", age:"14d", affected:3, tags:["rce","public-exploit","internet-facing"], description:"Remote code execution via JNDI lookup in log messages. Widely exploited. Immediate patching required.", remediation:"Upgrade log4j-core to ≥ 2.17.1. Set LOG4J_FORMAT_MSG_NO_LOOKUPS=true as interim mitigation." },
+      { id:"EXP-0038", title:"OpenSSL Buffer Overflow", cve:"CVE-2022-3602", cvss:7.5, severity:"high", asset:"mail-relay-01", assetType:"VM", status:"in-progress", age:"8d", affected:1, tags:["memory-corruption","network-reachable"], description:"Stack buffer overflow in X.509 certificate verification. Exploitable if connecting to a malicious server.", remediation:"Upgrade OpenSSL to ≥ 3.0.7." },
+      { id:"EXP-0055", title:"Exposed Admin Panel — No Auth", cve:null, cvss:9.1, severity:"critical", asset:"mgmt.internal.corp", assetType:"Web App", status:"open", age:"2d", affected:1, tags:["auth-bypass","internet-facing","no-cve"], description:"Admin dashboard reachable from the public internet with no authentication required. Full read/write access to configuration.", remediation:"Restrict to VPN/internal network immediately. Add authentication layer." },
+      { id:"EXP-0029", title:"Weak TLS — SSLv3 / TLS 1.0 Enabled", cve:"CVE-2014-3566", cvss:3.4, severity:"medium", asset:"legacy-portal.corp", assetType:"Web App", status:"accepted", age:"90d", affected:5, tags:["tls","poodle","legacy"], description:"Server accepts deprecated SSL/TLS versions. Susceptible to POODLE and BEAST downgrade attacks.", remediation:"Disable SSLv3 and TLS 1.0/1.1. Enforce TLS 1.2+ with strong cipher suites." },
+      { id:"EXP-0061", title:"S3 Bucket Public Read ACL", cve:null, cvss:6.5, severity:"high", asset:"corp-assets-cdn", assetType:"Cloud Resource", status:"open", age:"1d", affected:1, tags:["cloud","aws","data-exposure","no-cve"], description:"S3 bucket ACL set to public-read. Contains internal build artifacts and configuration files.", remediation:"Set bucket ACL to private. Enable S3 Block Public Access. Review object permissions." },
+      { id:"EXP-0017", title:"Sudo Misconfiguration — NOPASSWD ALL", cve:null, cvss:8.8, severity:"high", asset:"bastion-01", assetType:"VM", status:"in-progress", age:"21d", affected:1, tags:["privesc","linux","no-cve"], description:"Multiple non-admin users have NOPASSWD ALL sudo rights. Any local compromise leads to full root escalation.", remediation:"Audit /etc/sudoers. Restrict sudo to specific commands with password required." },
+      { id:"EXP-0072", title:"Default Credentials — Network UPS", cve:"CVE-2023-29079", cvss:5.3, severity:"medium", asset:"ups-controller-dc2", assetType:"Device", status:"open", age:"3d", affected:1, tags:["default-creds","ot-device"], description:"UPS management interface accessible with vendor default credentials (admin/admin).", remediation:"Change default credentials immediately. Isolate management interface to OOB VLAN." },
+    ];
+
+    const cvssColor = s => s >= 9 ? t.red : s >= 7 ? t.orange : s >= 4 ? t.yellow : t.blue;
+    const expStatusBadge = s => ({ open:"red", "in-progress":"yellow", accepted:"gray", remediated:"green" })[s] || "gray";
+
+    function ExposureDashboard() {
+      const [selected, setSelected] = useState(null);
+      const finding = findings.find(f => f.id === selected);
+      const crit = findings.filter(f => f.severity === "critical").length;
+      const high = findings.filter(f => f.severity === "high").length;
+      const open = findings.filter(f => f.status === "open").length;
+      const internetFacing = findings.filter(f => f.tags.includes("internet-facing")).length;
+
+      return (
+        <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+          <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+            <StatCard label="Critical Findings"    value={crit}    sub="Require immediate action"    color={t.red}    icon="🔴" />
+            <StatCard label="High Findings"        value={high}    sub="Address within 7 days"       color={t.orange} icon="🟠" />
+            <StatCard label="Open"                 value={open}    sub={`${findings.length} total tracked`} color={t.yellow} icon="📋" />
+            <StatCard label="Internet-Facing"      value={internetFacing} sub="Highest priority"    color={t.red}    icon="🌐" />
+            <StatCard label="Avg CVSS (open)"      value="7.6"    sub="↑ 0.4 from last scan"        color={t.orange} icon="📊" />
+          </div>
+
+          <div style={{ background:t.bg2, border:`1px solid ${t.border}`, borderRadius:8 }}>
+            <div style={{ padding:"14px 16px 10px" }}>
+              <SectionHeader title="Finding Queue" count={findings.length} action="Export report →" />
+            </div>
+            <Divider />
+            {findings.map((f, i) => (
+              <React.Fragment key={f.id}>
+                <Row onClick={() => setSelected(f.id)} active={selected === f.id}>
+                  {/* CVSS pill */}
+                  <div style={{ width:36, height:36, borderRadius:6, background: `${cvssColor(f.cvss)}18`, border:`1px solid ${cvssColor(f.cvss)}40`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                    <span style={{ fontSize:"0.75rem", fontWeight:700, color:cvssColor(f.cvss) }}>{f.cvss}</span>
+                  </div>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2, flexWrap:"wrap" }}>
+                      <span style={{ fontSize:"0.82rem", fontWeight:600, color:t.text0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.title}</span>
+                      {f.tags.includes("internet-facing") && <Badge color="red">internet-facing</Badge>}
+                    </div>
+                    <div style={{ display:"flex", gap:6, alignItems:"center", flexWrap:"wrap" }}>
+                      <span style={{ fontSize:"0.72rem", color:t.text3, fontFamily:mono }}>{f.asset}</span>
+                      <span style={{ fontSize:"0.72rem", color:t.text3 }}>·</span>
+                      <span style={{ fontSize:"0.72rem", color:t.text3 }}>{f.assetType}</span>
+                      {f.cve && <><span style={{ fontSize:"0.72rem", color:t.text3 }}>·</span><Tag>{f.cve}</Tag></>}
+                    </div>
+                  </div>
+                  <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:4, flexShrink:0 }}>
+                    <Badge color={expStatusBadge(f.status)}>{f.status}</Badge>
+                    <span style={{ fontSize:"0.68rem", color:t.text3 }}>{f.age} old</span>
+                  </div>
+                </Row>
+                {i < findings.length - 1 && <div style={{ height:1, background:t.border2, margin:"0 16px" }} />}
+              </React.Fragment>
+            ))}
+          </div>
+
+          <Sheet
+            open={!!finding}
+            onClose={() => setSelected(null)}
+            title={finding?.title}
+            subtitle={finding?.cve || finding?.id}
+            badge={finding && <>
+              <Badge color={expStatusBadge(finding?.status)}>{finding?.status}</Badge>
+              <span style={{ fontSize:"0.78rem", fontWeight:700, color:cvssColor(finding?.cvss) }}>CVSS {finding?.cvss}</span>
+            </>}
+          >
+            {finding && <>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
+                {[
+                  ["Asset", finding.asset],
+                  ["Type", finding.assetType],
+                  ["Age", finding.age],
+                  ["Affected", `${finding.affected} instance${finding.affected > 1 ? "s" : ""}`],
+                ].map(([label, val]) => (
+                  <div key={label} style={{ background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"10px 12px" }}>
+                    <div style={{ fontSize:"0.68rem", color:t.text3, marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>{label}</div>
+                    <div style={{ fontSize:"0.82rem", color:t.text1, fontFamily:label==="Asset"?mono:"inherit" }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              <SheetField label="Tags">
+                <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+                  {finding.tags.map(tag => <Tag key={tag}>{tag}</Tag>)}
+                </div>
+              </SheetField>
+
+              <SheetField label="Description">{finding.description}</SheetField>
+
+              <div style={{ marginBottom:20 }}>
+                <div style={{ fontSize:"0.7rem", fontWeight:600, color:t.text3, textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:6 }}>Remediation</div>
+                <div style={{ fontSize:"0.875rem", color:t.text1, lineHeight:1.6, background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, padding:"12px 14px" }}>
+                  {finding.remediation}
+                </div>
+              </div>
+
+              <div style={{ display:"flex", gap:8, paddingTop:16, borderTop:`1px solid ${t.border}` }}>
+                <button style={{ flex:1, padding:"8px 12px", background:"#238636", border:"none", borderRadius:6, color:"#fff", fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:font }}>
+                  Assign to Engineer
+                </button>
+                <button style={{ flex:1, padding:"8px 12px", background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, color:t.text1, fontSize:"0.8rem", fontWeight:500, cursor:"pointer", fontFamily:font }}>
+                  Accept Risk
+                </button>
+                <button style={{ padding:"8px 12px", background:t.bg3, border:`1px solid ${t.border}`, borderRadius:6, color:t.text2, fontSize:"0.8rem", cursor:"pointer", fontFamily:font }}>
+                  Link Ticket
+                </button>
+              </div>
+            </>}
+          </Sheet>
+        </div>
+      );
+    }
+
+    // ── Shell ─────────────────────────────────────────────────────────────────
+    const tabs = [
+      { id:"mdr",      label:"MDR",      sub:"Threat Detection & Response",   icon:"🛡" },
+      { id:"iam",      label:"IAM",      sub:"Identity & Access",             icon:"👤" },
+      { id:"exposure", label:"Exposure", sub:"Vulnerability & Attack Surface", icon:"🔍" },
+    ];
+
+    function App() {
+      const [active, setActive] = useState("mdr");
+
+      return (
+        <div style={{ minHeight:"100vh", background:t.bg1, fontFamily:font, fontSize:14, color:t.text0 }}>
+          {/* Top nav */}
+          <header style={{ background:t.bg2, borderBottom:`1px solid ${t.border}`, padding:"0 32px", position:"sticky", top:0, zIndex:30 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:0, height:52 }}>
+              <div style={{ marginRight:32, display:"flex", alignItems:"center", gap:8 }}>
+                <span style={{ fontSize:"0.95rem", fontWeight:700, letterSpacing:"-0.01em" }}>SecOps</span>
+                <span style={{ fontSize:"0.72rem", color:t.text3, background:t.bg3, border:`1px solid ${t.border}`, borderRadius:4, padding:"1px 6px" }}>v2.4</span>
+              </div>
+              {tabs.map(tab => {
+                const isActive = active === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActive(tab.id)}
+                    style={{
+                      display:"flex", alignItems:"center", gap:6,
+                      height:52, padding:"0 16px",
+                      background:"none", border:"none", cursor:"pointer",
+                      borderBottom: isActive ? `2px solid ${t.blue}` : "2px solid transparent",
+                      color: isActive ? t.text0 : t.text2,
+                      fontFamily:font, fontSize:"0.82rem", fontWeight: isActive ? 600 : 400,
+                      marginBottom:-1, transition:"color 0.15s",
+                    }}
+                  >
+                    <span>{tab.icon}</span>
+                    {tab.label}
+                  </button>
+                );
+              })}
+              <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:8 }}>
+                <div style={{ width:8, height:8, borderRadius:"50%", background:t.green }} />
+                <span style={{ fontSize:"0.75rem", color:t.text2 }}>All systems operational</span>
+              </div>
+            </div>
+          </header>
+
+          {/* Page header */}
+          <div style={{ padding:"28px 32px 16px", borderBottom:`1px solid ${t.border2}` }}>
+            {tabs.filter(tab => tab.id === active).map(tab => (
+              <div key={tab.id}>
+                <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:4 }}>
+                  <span style={{ fontSize:"1.25rem" }}>{tab.icon}</span>
+                  <h1 style={{ fontSize:"1.15rem", fontWeight:700 }}>{tab.label} Dashboard</h1>
+                </div>
+                <p style={{ fontSize:"0.8rem", color:t.text2 }}>{tab.sub}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Content */}
+          <div style={{ padding:"24px 32px 64px" }}>
+            {active === "mdr"      && <MDRDashboard />}
+            {active === "iam"      && <IAMDashboard />}
+            {active === "exposure" && <ExposureDashboard />}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
